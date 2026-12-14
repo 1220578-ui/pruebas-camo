@@ -2914,6 +2914,34 @@ function cuarto(W,H,o={}){
   R(0,M,W,6,"#0002"); R(-8,0,8,H,"#4a2d14"); R(W,0,8,H,"#4a2d14"); R(-8,H,W+16,8,"#4a2d14");
 }
 function suelo(W,H,col="#dfecf6",motas="#c3d8ea"){ R(-600,-600,W+1200,H+1200,col); let s=11; const a=()=>(s=(s*16807)%2147483647)/2147483647; for(let i=0;i<W*H/220;i++) R(a()*W,a()*H,1.5,1,i%3?motas:"#fff"); }
+/* Pasto nevado detallado: se pinta una sola vez en un lienzo aparte (como el piso de tablones) y luego se estampa.
+   Lleva manchas de pasto, montoncitos de nieve con sombra azulada, matitas asomando, piedras y ramitas con nieve, y destellos. */
+const NEVADOS=new Map();
+function nevada(W,H,col="#dfecf6",motas="#c3d8ea"){
+  R(-600,-600,W+1200,H+1200,col);
+  const clave=[W,H,col,motas].join(); let c=NEVADOS.get(clave);
+  if(!c){ c=document.createElement("canvas"); c.width=W*2; c.height=H*2; const antes=g; g=c.getContext("2d"); g.setTransform(2,0,0,2,0,0);
+    try{ pintarNevado(W,H,col,motas); } finally{ g=antes; } NEVADOS.set(clave,c); }
+  const sm=g.imageSmoothingEnabled; g.imageSmoothingEnabled=false; g.drawImage(c,0,0,W,H); g.imageSmoothingEnabled=sm;
+}
+function pintarNevado(W,H,col,motas){
+  let sd=7; const a=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  R(0,0,W,H,col);
+  for(let i=0;i<W*H/420;i++){ const x=a()*W,y=a()*H; g.globalAlpha=.28; elipse(x,y,5+a()*12,2+a()*5,i%2?motas:mezcla(col,"#ffffff",.35)); }
+  g.globalAlpha=1;
+  for(let i=0;i<W*H/160;i++) R(a()*W,a()*H,1.5,1,i%3?motas:"#fff");
+  for(let i=0;i<W*H/2300;i++){ const x=a()*W,y=a()*H, rx=7+a()*14, ry=rx*.38;
+    elipse(x+1,y+ry*.55,rx,ry,"#aec3d8"); elipse(x,y+ry*.2,rx,ry,"#eef5fb"); elipse(x-rx*.15,y-ry*.1,rx*.7,ry*.6,"#fff");
+    if(a()<.6) elipse(x+rx*.5,y+ry*.15,rx*.4,ry*.5,"#fff"); }
+  for(let i=0;i<W*H/1100;i++){ const x=a()*W,y=a()*H, n=3+Math.floor(a()*3);
+    elipse(x,y+1.2,3.4,1.3,"#d6e4f0");
+    for(let k=0;k<n;k++){ const dx=(k-(n-1)/2)*1.1, h=2.5+a()*3.5, lean=(a()-.5)*2; g.strokeStyle=["#4f7d45","#6c9a52","#3a6540","#86a85a"][(k+i)%4]; g.lineWidth=.9; g.beginPath(); g.moveTo(x+dx,y+1); g.lineTo(x+dx+lean,y+1-h); g.stroke(); }
+    elipse(x,y+1.6,2.6,.9,"#fff"); }
+  for(let i=0;i<W*H/9000;i++){ const x=a()*W,y=a()*H;
+    if(a()<.5){ elipse(x,y+1,2.6,1.7,"#7d7468"); elipse(x-.3,y+.2,2.2,1.1,"#9b9285"); elipse(x-.2,y-.6,1.8,.8,"#fff"); }
+    else { g.strokeStyle="#6b4a30"; g.lineWidth=.9; g.beginPath(); g.moveTo(x-3,y+1); g.lineTo(x+3,y-.5); g.moveTo(x,y+.2); g.lineTo(x+1.5,y-2); g.stroke(); R(x-2,y-.6,3,1,"#fff"); } }
+  for(let i=0;i<W*H/700;i++){ const x=a()*W,y=a()*H; R(x,y,1,1,"#fff"); if(i%5===0){ R(x-1,y,3,.7,"#ffffffcc"); R(x,y-1,.7,3,"#ffffffcc"); } }
+}
 function ventanaE(x,y,w=44,h=38,marco="#7a4820"){ R(x-3,y-3,w+6,h+6,marco); R(x,y,w,h,"#1d3557"); const t=AN()/900; for(let i=0;i<9;i++) R(x+(i*17+Math.sin(t+i)*4+400)%w,y+(i*11+t*9)%h,1.5,1.5,"#fff"); elipse(x+w/2,y+h+2,w*.55,6,"#eef6ff"); R(x+w/2-1,y,2,h,marco); R(x,y+h/2,w,2,marco); R(x-6,y+h+3,w+12,4,marco); R(x-8,y-4,7,h+4,"#a52a35"); R(x+w+1,y-4,7,h+4,"#a52a35"); }
 function guirnalda(x0,x1,y,cae=10){ const t=AN()/350; for(let i=0;i<=24;i++){ const f=i/24, x=x0+(x1-x0)*f, yy=y+Math.sin(f*Math.PI)*cae; R(x,yy,(x1-x0)/24+1,1,"#3a2415"); elipse(x,yy+3,1.8,2.4,["#ffd866","#ff6b81","#7fe0a0","#7cc4ff"][(i+(t|0))%4]); } }
 function arbolito(x,y,s=2){ escala(x,y,s,()=>pino(x-8,y-23)); }
@@ -3546,15 +3574,15 @@ ESCENAS.correos={n:"📮 Oficina de correspondencia",W:440,H:300,ini:[220,274],
 const puestoE=(id,x,y,col,nombre,emoji,k,item,comida)=>cosa({id,x,y,w:70,h:64,n:nombre,s:[66,18],at:[x,y+18],
   d(){ sombra(x,y,38); R(x-32,y-56,3,56,"#5a3418"); R(x+29,y-56,3,56,"#5a3418"); caja3(x-33,y,66,20,col,"#c28a55"); for(let i=0;i<7;i++){ R(x-35+i*10,y-66,10,13,i%2?"#fdf6e9":col); elipse(x-30+i*10,y-53,5,4,i%2?"#fdf6e9":col); } cartelito(nombre,x,y-9,"#fdf6e9","#4a2d14",7); [-18,0,18].forEach(a=>emo(emoji,x+a,y-29,12)); },
   a(){ elegir("¿Te llevas uno?",[[`${emoji} ${item}`,()=>dar(k,emoji,item,comida)]],[x,y-68]); }});
-ESCENAS.kermes={n:"💒 Kermés",W:640,H:380,piso:92,ini:[320,352],nieve:true,saludo:"La jueza de la kermés les espera en el arco 💒",
+ESCENAS.kermes={n:"💒 Kermés",W:640,H:380,piso:92,ini:[320,352],nieve:true,saludo:"El juez de la kermés les espera en el arco 💒",
  fondo(){ suelo(640,380,"#e3d2b3","#c9b490"); for(let i=20;i<640;i+=62) arbolito(i,70,2.2); for(let j=0;j<6;j++){ guirnalda(j*107,(j+1)*107,42,14); } for(let i=0;i<640;i+=16){ forma([[i,84],[i+14,84],[i+7,98]],["#e0457b","#ffd866","#4aa063","#3a9ad0"][(i/16)%4]); } R(290,190,60,170,"#a52a35"); R(294,190,52,170,"#c8434e"); },
  cosas:()=>[
   cosa({id:"arco",x:320,y:172,w:120,h:100,n:"Casarnos en el arco",at:[302,188],orden:100,
     d(){ R(262,118,8,54,"#fdf6e9"); R(370,118,8,54,"#fdf6e9"); g.strokeStyle="#fdf6e9"; g.lineWidth=8; g.beginPath(); g.arc(320,122,54,Math.PI,0); g.stroke(); adornoArco(320,122,54,266,374,122,168,15,0,13); if(V("kermes","casados")) cartelito("¡Vivan los novios! 💕",320,56); },
     a(){ const faltan=[!tengo("anillos")&&"anillos 💍",!tengo("ramo")&&"ramo 💐"].filter(Boolean);
-      if(faltan.length) return elegir("La jueza: «Para la boda faltan "+faltan.join(" y ")+"». Búscalos en los puestos.",[],[320,100]);
-      elegir(`La jueza: «${mpNombre()}, ¿aceptas este matrimonio de kermés?»`,[["💍 ¡Acepto!",()=>{ setV("kermes","casados",true); decir("¡Acepto! 💍"); for(let i=0;i<14;i++) setTimeout(()=>flota(["💕","🎉","🌸"][i%3],280+Math.random()*80,100+Math.random()*60),i*120); dar("acta","📜","Acta de matrimonio de kermés"); }],["🏃 Huir",()=>aviso("La jueza te mira muy seria 😂")]],[320,100]); }}),
-  npc("jueza",340,166,NPCP("#333333","#1d1a1a",{estilo:"largo",lentes:true}),"la Jueza",["Traigan anillos y ramo, y párense en el arco.","Aquí el amor es de mentiritas... o no tanto."]),
+      if(faltan.length) return elegir("El juez: «Para la boda faltan "+faltan.join(" y ")+"». Búscalos en los puestos.",[],[320,100]);
+      elegir(`El juez: «${mpNombre()}, ¿aceptas este matrimonio de kermés?»`,[["💍 ¡Acepto!",()=>{ setV("kermes","casados",true); decir("¡Acepto! 💍"); for(let i=0;i<14;i++) setTimeout(()=>flota(["💕","🎉","🌸"][i%3],280+Math.random()*80,100+Math.random()*60),i*120); dar("acta","📜","Acta de matrimonio de kermés"); }],["🏃 Huir",()=>aviso("La jueza te mira muy seria 😂")]],[320,100]); }}),
+  npc("jueza",340,166,NPCP("#333333","#1d1a1a",{piel:"#8d5a3b"}),"el Juez",["Traigan anillos y ramo, y párense en el arco.","Aquí el amor es de mentiritas... o no tanto."]),
   puestoE("anillos",110,180,"#8a4fb0","ANILLOS","💍","anillos","Anillos de kermés"),
   puestoE("flores",110,300,"#e0457b","FLORES","💐","ramo","Ramo de novios"),
   puestoE("elotes",530,180,"#4aa063","ELOTES","🌽","elote","Elote preparado",true),
@@ -3701,7 +3729,7 @@ ESCENAS.pastel={n:"🍰 Pastelería",W:520,H:320,ini:[260,292],saludo:"Toca dire
 
 /* ---------- 8. Banquitas escondidas ---------- */
 ESCENAS.banquitas={n:"🫂 Las banquitas",W:480,H:340,piso:100,ini:[240,312],nieve:true,saludo:"Un rincón tranquilo. Aquí se vale estar mal un ratito.",
- fondo(){ suelo(480,340,"#c9dccf","#a9c4b2"); for(let i=10;i<480;i+=34) arbolito(i,86+(i%2)*14,2.7); elipse(240,220,170,85,"#dfecf6"); trazo([[240,340],[240,240]],30,"#d8cbbb"); [[70,300],[380,310],[400,150],[60,160]].forEach(([x,y])=>flores(x,y,5)); const t=ahora()/900; for(let i=0;i<12;i++){ g.globalAlpha=.5+Math.sin(t*2+i)*.5; elipse(30+(i*97)%420+Math.sin(t+i)*14,100+(i*53)%200+Math.cos(t+i)*8,1.8,1.8,"#fff3a0"); g.globalAlpha=1; } },
+ fondo(){ nevada(480,340,"#c9dccf","#a9c4b2"); for(let i=10;i<480;i+=34) arbolito(i,86+(i%2)*14,2.7); elipse(240,220,170,85,"#dfecf6"); trazo([[240,340],[240,240]],30,"#d8cbbb"); [[70,300],[380,310],[400,150],[60,160]].forEach(([x,y])=>flores(x,y,5)); const t=ahora()/900; for(let i=0;i<12;i++){ g.globalAlpha=.5+Math.sin(t*2+i)*.5; elipse(30+(i*97)%420+Math.sin(t+i)*14,100+(i*53)%200+Math.cos(t+i)*8,1.8,1.8,"#fff3a0"); g.globalAlpha=1; } },
  cosas:()=>[
   banco("b1",160,210), banco("b2",320,210),
   cosa({id:"farol",x:240,y:190,w:26,h:90,n:"Farolito",s:[10,6],at:[240,206],d(){ const on=V("banquitas","luz",false); if(on) elipse(240,116,54,44,"#ffd86633"); R(238,122,4,68,"#333"); R(231,104,18,20,"#333"); R(234,108,12,12,on?"#ffd866":"#555f70"); },a(){ const on=!V("banquitas","luz",false); setV("banquitas","luz",on); aviso(on?"Una lucecita para los días difíciles 🏮":"Apagado"); }}),
@@ -3740,7 +3768,7 @@ let TZ=[];
 const HIERBAS=[["manzanilla","🌼"],["menta","🌿"],["jamaica","🌺"],["lavanda","💜"],["canela","🪵"],["miel","🍯"]];
 const BEBIDAS=[["🧋","Té de burbujas"],["🍵","Matcha"],["🧃","Té helado de durazno"],["🫖","Té negro con leche"]];
 ESCENAS.te={n:"🍵 Casa de té",W:560,H:330,ini:[280,302],saludo:"A la izquierda, bebidas listas. A la derecha, haz tu propia tisana.",
- fondo(){ cuarto(560,330,{pared:"#cfe0c8",piso:"#b08a60",papel:"#b9cfb0"}); ventanaE(250,22,60,44); cartelito("BEBIDAS LISTAS",110,24); cartelito("TISANERÍA",430,24); [[24,40],[210,30],[540,44],[330,36]].forEach(([x,y])=>{ R(x-1,6,1,y-6,"#3a2415"); elipse(x,y+10,11,12,"#e8c474"); elipse(x,y+10,18,19,"#ffd86622"); }); },
+ fondo(){ cuarto(560,330,{pared:"#cfe0c8",piso:"#b08a60",papel:"#b9cfb0",tablon:true}); /* piso detallado: sombras bajo los muebles, alfombra de pasillo con rombos y flecos, y alfombras redondas bajo las mesas */ R(20,158,180,6,"#0003"); R(340,182,180,6,"#0003"); [[150,"#5d7a58"],[415,"#4b6e8a"]].forEach(([cx,c])=>{ elipse(cx,274,66,26,"#0003"); elipse(cx,271,64,24,c); elipse(cx,271,56,20,"#e9ddbd"); elipse(cx,271,48,16,c); elipse(cx,271,38,11,"#e9ddbd"); [-24,0,24].forEach(a=>forma([[cx+a,265],[cx+a+4,271],[cx+a,277],[cx+a-4,271]],c)); }); R(233,209,98,122,"#0003"); R(230,206,98,122,"#7a2e3a"); R(234,210,90,114,"#e8d9b0"); R(238,214,82,106,"#8a3a46"); for(let j=0;j<5;j++) for(let i=0;i<3;i++){ const x=256+i*24, y=232+j*20; forma([[x,y-8],[x+8,y],[x,y+8],[x-8,y]],"#e8c474"); forma([[x,y-4],[x+4,y],[x,y+4],[x-4,y]],"#7a2e3a"); } for(let i=0;i<9;i++){ R(231+i*11,203,2,4,"#e8d9b0"); R(231+i*11,328,2,4,"#e8d9b0"); } R(238,214,82,2,"#fff3"); R(238,318,82,2,"#0003"); ventanaE(250,22,60,44); cartelito("BEBIDAS LISTAS",110,24); cartelito("TISANERÍA",430,24); [[24,40],[210,30],[540,44],[330,36]].forEach(([x,y])=>{ R(x-1,6,1,y-6,"#3a2415"); elipse(x,y+10,11,12,"#e8c474"); elipse(x,y+10,18,19,"#ffd86622"); }); },
  cosas:()=>[
   cosa({id:"vitrina",x:110,y:158,w:170,h:80,n:"Vitrina de bebidas",s:[170,18],at:[110,176],orden:158,d(){ R(25,78,170,80,"#5a3418"); R(30,83,160,66,"#cfe8f4"); R(30,116,160,3,"#5a3418"); R(30,83,160,4,"#fff"); g.fillStyle="#ffffff33"; g.fillRect(40,83,14,66); },a(){ aviso("Toca la bebida que se te antoje 🧊"); }}),
   ...BEBIDAS.map(([e,n],i)=>cosa({id:"bb"+i,x:66+(i%2)*88,y:i<2?114:147,w:44,h:28,n:n,orden:160,at:[66+(i%2)*88,176],d(){ emo(e,this.x,this.y-4,22); },a(){ dar("bebida"+i,e,n,true); }})),
@@ -3781,7 +3809,7 @@ let MEMO=null;
 function memoNuevo(){ const ic=CAPITULOS[10].iconos; MEMO={c:[...ic,...ic].sort(()=>Math.random()-.5),v:[],ok:new Set(),n:ic.length}; }
 memoNuevo();
 ESCENAS.feria={n:"🎡 La feria",W:840,H:580,piso:110,ini:[420,552],nieve:true,saludo:"Pide boletos en la taquilla y súbete a todo 🎟️",
- fondo(){ suelo(840,580,"#d9c6a8","#c2ab88"); for(let i=20;i<840;i+=56) arbolito(i,62,2.2); for(let j=0;j<7;j++) guirnalda(j*120,(j+1)*120,76,14); trazo([[420,580],[420,330],[150,300]],44,"#e8d9bd"); trazo([[420,330],[720,300]],44,"#e8d9bd"); },
+ fondo(){ nevada(840,580,"#d9c6a8","#c2ab88"); for(let i=20;i<840;i+=56) arbolito(i,62,2.2); for(let j=0;j<7;j++) guirnalda(j*120,(j+1)*120,76,14); trazo([[420,580],[420,330],[150,300]],44,"#e8d9bd"); trazo([[420,330],[720,300]],44,"#e8d9bd"); },
  cosas:()=>[ rueda, barco, carru, sillas, avion,
   cosa({id:"taquilla",x:330,y:540,w:66,h:80,n:"Taquilla",s:[64,20],at:[330,558],d(){ caja3(298,540,64,44,"#c8232f","#fdf6e9"); R(308,500,44,22,"#1d3557"); for(let i=0;i<6;i++) R(296+i*11.5,462,11.5,18,i%2?"#fdf6e9":"#c8232f"); cartelito("BOLETOS",330,534); persona(330,524,NPCP("#8a4fb0","#4a2d1a"),0,"sit"); },a(){ elegir("«¡Para los enamorados los boletos son gratis!»",[["🎟️ 1 boleto",()=>dar("boleto","🎟️","Boleto de la feria")],["🎟️×5",()=>{ invAgregar({k:"boleto",e:"🎟️",n:"Boleto de la feria"},5); aviso("5 boletos en la mochila"); }]],[330,465]); }}),
   cosa({id:"algodon",x:520,y:540,w:50,h:60,n:"Algodón de azúcar",s:[46,14],at:[520,558],d(){ caja3(496,540,48,24,"#e0457b","#fdf6e9"); elipse(510,498,12,13,"#ffb8d2"); elipse(530,494,12,13,"#bfe0ff"); R(509,508,2,10,"#8a5a2b"); R(529,505,2,12,"#8a5a2b"); },a(){ dar("algodon","🍭","Algodón de azúcar",true); }}),
